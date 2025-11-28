@@ -1,0 +1,89 @@
+graph TB
+    subgraph "Client Layer"
+        WebApp[Web Application<br/>React + Redux]
+        MobileApp[Mobile App<br/>React Native Android]
+    end
+    
+    subgraph "API Gateway Layer"
+        Gateway[API Gateway<br/>Node.js Express<br/>- Authentication<br/>- Rate Limiting<br/>- Routing]
+    end
+    
+    subgraph "Core Backend Services"
+        AuthService[Auth Module<br/>- JWT Management<br/>- User Authentication<br/>- Password Recovery]
+        
+        FarmService[Farm Management Module<br/>- Finca CRUD<br/>- Lote Management<br/>- Crop Management]
+        
+        MarketplaceService[Marketplace Module<br/>- Product Catalog<br/>- Quotations<br/>- Ratings]
+        
+        ReportService[Reports Module<br/>- Report Generation<br/>- Data Export<br/>- Analytics]
+        
+        UserService[User Module<br/>- Profile Management<br/>- Preferences]
+    end
+    
+    subgraph "Independent Microservices"
+        IoTService[IoT Ingestion Service<br/>Node.js + MQTT<br/>- MQTT Broker<br/>- Data Validation<br/>- Real-time Broadcasting]
+        
+        MLService[ML/Analytics Service<br/>Python FastAPI<br/>- TensorFlow Models<br/>- Irrigation Predictions<br/>- Anomaly Detection]
+        
+        NotificationService[Notification Service<br/>Node.js + Bull Queue<br/>- SMS via Twilio<br/>- Email via SendGrid<br/>- Push Notifications FCM]
+    end
+    
+    subgraph "Data Layer"
+        PostgreSQL[(PostgreSQL<br/>Main Database)]
+        Redis[(Redis<br/>Cache & Sessions<br/>Queue)]
+        S3[S3 Storage<br/>Images & Files]
+    end
+    
+    subgraph "External Services"
+        Twilio[Twilio SMS]
+        SendGrid[SendGrid Email]
+        FCM[Firebase FCM]
+        Maps[Google Maps API]
+    end
+    
+    subgraph "IoT Devices"
+        Sensors[IoT Sensors<br/>ESP32/Arduino<br/>Humidity, Temp, pH]
+    end
+    
+    WebApp --> |HTTPS/WSS| Gateway
+    MobileApp --> |HTTPS| Gateway
+    
+    Gateway --> AuthService
+    Gateway --> FarmService
+    Gateway --> MarketplaceService
+    Gateway --> ReportService
+    Gateway --> UserService
+    Gateway --> IoTService
+    Gateway --> MLService
+    
+    AuthService --> PostgreSQL
+    FarmService --> PostgreSQL
+    MarketplaceService --> PostgreSQL
+    ReportService --> PostgreSQL
+    UserService --> PostgreSQL
+    
+    IoTService --> PostgreSQL
+    IoTService --> Redis
+    IoTService --> |WebSocket| Gateway
+    
+    MLService --> PostgreSQL
+    MLService --> Redis
+    MLService --> S3
+    
+    NotificationService --> Redis
+    NotificationService --> Twilio
+    NotificationService --> SendGrid
+    NotificationService --> FCM
+    
+    FarmService --> Maps
+    FarmService --> S3
+    MarketplaceService --> S3
+    
+    Sensors --> |MQTT/TLS| IoTService
+    
+    Gateway --> Redis
+    
+    AuthService -.->|Events| NotificationService
+    IoTService -.->|Events| NotificationService
+    FarmService -.->|Request| MLService
+    IoTService -.->|Data| MLService

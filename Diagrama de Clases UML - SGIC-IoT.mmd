@@ -1,0 +1,221 @@
+classDiagram
+    class Usuario {
+        -int idUsuario
+        -string email
+        -string passwordHash
+        -string nombre
+        -string apellido
+        -string telefono
+        -enum tipoUsuario
+        -datetime fechaRegistro
+        -boolean activo
+        +registrar()
+        +iniciarSesion()
+        +actualizarPerfil()
+        +cambiarContrasena()
+        +validarCredenciales()
+    }
+    
+    class Agricultor {
+        -string cedula
+        -string municipio
+        -string direccion
+        -float hectareasTotales
+        +obtenerFincas()
+        +obtenerEstadisticas()
+        +publicarProducto()
+    }
+    
+    class Comprador {
+        -string nit
+        -string razonSocial
+        -enum tipoComprador
+        +buscarProductos()
+        +crearCotizacion()
+        +calificarVendedor()
+    }
+    
+    class Administrador {
+        -enum nivelAcceso
+        -string departamento
+        +gestionarUsuarios()
+        +configurarSistema()
+        +generarReportesGenerales()
+    }
+    
+    class Finca {
+        -int idFinca
+        -string nombre
+        -string ubicacion
+        -float latitud
+        -float longitud
+        -float hectareas
+        -datetime fechaRegistro
+        +agregarLote()
+        +obtenerLotes()
+        +calcularSuperficieTotal()
+        +obtenerEstadoGeneral()
+    }
+    
+    class Lote {
+        -int idLote
+        -string nombre
+        -float area
+        -string cultivoActual
+        -date fechaSiembra
+        -date fechaCosechaEstimada
+        -enum estadoLote
+        +vincularSensor()
+        +registrarActividad()
+        +obtenerDatosActuales()
+        +calcularRendimiento()
+    }
+    
+    class Sensor {
+        -int idSensor
+        -string codigoSerial
+        -enum tipoSensor
+        -string modelo
+        -date fechaInstalacion
+        -boolean activo
+        -int intervaloLectura
+        +enviarDatos()
+        +calibrar()
+        +verificarEstado()
+        +obtenerUltimaLectura()
+    }
+    
+    class LecturaSensor {
+        -int idLectura
+        -datetime timestamp
+        -float valor
+        -string unidadMedida
+        -boolean valido
+        +validarRango()
+        +convertirUnidad()
+        +marcarComoAnomala()
+    }
+    
+    class Alerta {
+        -int idAlerta
+        -datetime fechaHora
+        -enum tipoAlerta
+        -enum prioridad
+        -string mensaje
+        -boolean leida
+        -boolean resuelta
+        +enviarNotificacion()
+        +marcarComoLeida()
+        +resolver()
+        +escalar()
+    }
+    
+    class RecomendacionRiego {
+        -int idRecomendacion
+        -datetime fechaGeneracion
+        -float cantidadAgua
+        -time horaInicio
+        -int duracionMinutos
+        -float probabilidadLluvia
+        -string justificacion
+        +calcularCantidad()
+        +ajustarPorClima()
+        +aplicar()
+        +marcarComoCompletada()
+    }
+    
+    class ActividadAgricola {
+        -int idActividad
+        -date fechaActividad
+        -enum tipoActividad
+        -string descripcion
+        -float costoMateriales
+        -int horasHombre
+        -string observaciones
+        +registrar()
+        +actualizar()
+        +calcularCostoTotal()
+    }
+    
+    class Producto {
+        -int idProducto
+        -string nombre
+        -string descripcion
+        -float cantidadDisponible
+        -string unidadMedida
+        -float precioUnitario
+        -date fechaCosecha
+        -enum estadoProducto
+        -string imagenUrl
+        +publicar()
+        +actualizar()
+        +marcarComoVendido()
+        +calcularPrecioTotal()
+    }
+    
+    class Cotizacion {
+        -int idCotizacion
+        -datetime fechaSolicitud
+        -float cantidadSolicitada
+        -float precioOfertado
+        -enum estadoCotizacion
+        -string comentarios
+        -datetime fechaRespuesta
+        +crear()
+        +responder()
+        +aceptar()
+        +rechazar()
+    }
+    
+    class Calificacion {
+        -int idCalificacion
+        -int puntuacion
+        -string comentario
+        -datetime fecha
+        +registrar()
+        +editar()
+        +reportar()
+    }
+    
+    class Reporte {
+        -int idReporte
+        -string titulo
+        -enum tipoReporte
+        -datetime fechaGeneracion
+        -date fechaInicio
+        -date fechaFin
+        -string formatoExportacion
+        -string rutaArchivo
+        +generar()
+        +exportar()
+        +enviarPorEmail()
+    }
+    
+    Usuario <|-- Agricultor
+    Usuario <|-- Comprador
+    Usuario <|-- Administrador
+    
+    Agricultor "1" --> "0..*" Finca : posee
+    Finca "1" --> "1..*" Lote : contiene
+    Lote "1" --> "0..*" Sensor : tiene
+    Sensor "1" --> "0..*" LecturaSensor : genera
+    
+    Lote "1" --> "0..*" Alerta : genera
+    Agricultor "1" --> "0..*" Alerta : recibe
+    
+    Lote "1" --> "0..*" RecomendacionRiego : recibe
+    RecomendacionRiego "1" --> "0..*" LecturaSensor : analiza
+    
+    Lote "1" --> "0..*" ActividadAgricola : registra
+    
+    Agricultor "1" --> "0..*" Producto : publica
+    Lote "1" --> "0..*" Producto : produce
+    
+    Producto "1" --> "0..*" Cotizacion : recibe
+    Comprador "1" --> "0..*" Cotizacion : crea
+    
+    Cotizacion "1" --> "0..1" Calificacion : genera
+    Comprador "1" --> "0..*" Calificacion : otorga
+    Agricultor "1" --> "0..*" Calificacion : recibe
+    
+    Usuario "1" --> "0..*" Reporte : genera

@@ -1,0 +1,174 @@
+graph TB
+    subgraph "User Devices"
+        Desktop[Desktop Browser<br/>Chrome/Firefox/Safari]
+        Mobile[Android Device<br/>Android 8.0+]
+        Tablet[Tablet<br/>Responsive Web]
+    end
+    
+    subgraph "AWS Cloud - Region: us-east-1"
+        subgraph "Availability Zone 1"
+            subgraph "Public Subnet AZ1"
+                ALB1[Application Load Balancer<br/>AWS ELB<br/>SSL/TLS Termination<br/>Port: 443]
+                
+                NAT1[NAT Gateway]
+            end
+            
+            subgraph "Private Subnet AZ1"
+                Web1[EC2 Instance<br/>Frontend Server<br/>Nginx + React Build<br/>t3.medium]
+                
+                API1[EC2 Instance<br/>API Gateway<br/>Node.js Express<br/>t3.large<br/>Port: 3000]
+                
+                Backend1[EC2 Instance<br/>Core Backend Services<br/>Node.js<br/>t3.xlarge<br/>Port: 4000]
+                
+                IoT1[EC2 Instance<br/>IoT Ingestion Service<br/>Node.js + Mosquitto<br/>t3.large<br/>MQTT Port: 1883/8883]
+            end
+        end
+        
+        subgraph "Availability Zone 2"
+            subgraph "Public Subnet AZ2"
+                ALB2[Load Balancer<br/>Standby]
+                NAT2[NAT Gateway]
+            end
+            
+            subgraph "Private Subnet AZ2"
+                Web2[EC2 Instance<br/>Frontend Server<br/>Nginx + React<br/>t3.medium]
+                
+                API2[EC2 Instance<br/>API Gateway<br/>Node.js Express<br/>t3.large]
+                
+                Backend2[EC2 Instance<br/>Core Backend<br/>Node.js<br/>t3.xlarge]
+                
+                IoT2[EC2 Instance<br/>IoT Service<br/>Node.js + Mosquitto<br/>t3.large]
+            end
+        end
+        
+        subgraph "Data Tier - Multi-AZ"
+            RDS[(AWS RDS PostgreSQL 15<br/>Multi-AZ Deployment<br/>db.t3.large<br/>Storage: 100GB SSD<br/>Automated Backups)]
+            
+            RDSRead[(Read Replica<br/>PostgreSQL<br/>db.t3.medium)]
+            
+            ElastiCache[AWS ElastiCache Redis<br/>cache.t3.medium<br/>Cluster Mode Enabled<br/>2 Nodes]
+        end
+        
+        subgraph "Compute Services"
+            ML[EC2 GPU Instance<br/>ML Service<br/>Python FastAPI<br/>g4dn.xlarge<br/>TensorFlow GPU<br/>Port: 5000]
+            
+            NotifWorker[EC2 Instance<br/>Notification Worker<br/>Node.js + Bull<br/>t3.small]
+        end
+        
+        subgraph "Storage Services"
+            S3Bucket[S3 Bucket<br/>sgic-iot-storage<br/>- User uploads<br/>- Model artifacts<br/>- Backup files]
+            
+            S3Static[S3 Bucket<br/>sgic-iot-static<br/>Frontend Assets<br/>+ CloudFront CDN]
+        end
+        
+        subgraph "Monitoring & Management"
+            CloudWatch[CloudWatch<br/>- Metrics<br/>- Logs<br/>- Alarms]
+            
+            Route53[Route 53<br/>DNS Management<br/>sgic-iot.com]
+            
+            ACM[Certificate Manager<br/>SSL Certificates]
+        end
+    end
+    
+    subgraph "External Services"
+        TwilioAPI[Twilio API<br/>SMS Gateway]
+        SendGridAPI[SendGrid API<br/>Email Service]
+        FCMAPI[Firebase FCM<br/>Push Notifications]
+        MapsAPI[Google Maps API<br/>Geolocation]
+    end
+    
+    subgraph "IoT Edge Devices"
+        subgraph "Farm Location 1"
+            Sensor1[ESP32 Sensor<br/>Humidity + Temp<br/>WiFi/4G]
+            Sensor2[ESP32 Sensor<br/>pH Sensor<br/>WiFi/4G]
+        end
+        
+        subgraph "Farm Location 2"
+            Sensor3[Arduino MKR<br/>Multi-sensor<br/>4G/LoRaWAN]
+        end
+    end
+    
+    subgraph "CI/CD Pipeline"
+        GitHub[GitHub<br/>Source Control]
+        Actions[GitHub Actions<br/>CI/CD Pipeline<br/>- Build<br/>- Test<br/>- Deploy]
+        ECR[AWS ECR<br/>Docker Registry]
+    end
+    
+    Desktop --> |HTTPS| Route53
+    Mobile --> |HTTPS| Route53
+    Tablet --> |HTTPS| Route53
+    
+    Route53 --> |DNS Resolution| ALB1
+    Route53 --> S3Static
+    
+    S3Static --> |CloudFront CDN| Desktop
+    S3Static --> |CloudFront CDN| Tablet
+    
+    ALB1 --> |HTTPS| Web1
+    ALB1 --> |HTTPS| Web2
+    ALB1 --> |HTTPS| API1
+    ALB1 --> |HTTPS| API2
+    
+    Web1 --> |API Calls| API1
+    Web2 --> |API Calls| API2
+    Mobile --> |API Calls| API1
+    
+    API1 --> Backend1
+    API1 --> IoT1
+    API1 --> ML
+    API2 --> Backend2
+    API2 --> IoT2
+    
+    Backend1 --> RDS
+    Backend2 --> RDS
+    IoT1 --> RDS
+    IoT2 --> RDS
+    ML --> RDS
+    ML --> RDSRead
+    
+    Backend1 --> ElastiCache
+    Backend2 --> ElastiCache
+    API1 --> ElastiCache
+    API2 --> ElastiCache
+    IoT1 --> ElastiCache
+    IoT2 --> ElastiCache
+    
+    RDS -.Replication.-> RDSRead
+    
+    Backend1 --> S3Bucket
+    Backend2 --> S3Bucket
+    ML --> S3Bucket
+    
+    NotifWorker --> ElastiCache
+    NotifWorker --> TwilioAPI
+    NotifWorker --> SendGridAPI
+    NotifWorker --> FCMAPI
+    
+    Backend1 --> MapsAPI
+    Backend2 --> MapsAPI
+    
+    Sensor1 --> |MQTT/TLS<br/>Port 8883| IoT1
+    Sensor2 --> |MQTT/TLS| IoT1
+    Sensor3 --> |MQTT/TLS| IoT2
+    
+    Web1 --> CloudWatch
+    API1 --> CloudWatch
+    Backend1 --> CloudWatch
+    IoT1 --> CloudWatch
+    ML --> CloudWatch
+    RDS --> CloudWatch
+    
+    GitHub --> Actions
+    Actions --> |Build & Push| ECR
+    Actions --> |Deploy| API1
+    Actions --> |Deploy| Backend1
+    
+    ACM --> ALB1
+    
+    style Desktop fill:#e1f5ff
+    style Mobile fill:#e1f5ff
+    style Tablet fill:#e1f5ff
+    style RDS fill:#ff9999
+    style ElastiCache fill:#ffcc99
+    style S3Bucket fill:#99ccff
+    style CloudWatch fill:#99ff99
